@@ -14,28 +14,28 @@ jobs:
     steps:
       - uses: actions/checkout@v3
 
-      # 把 Server酱 推送地址从 Environment secret 注入到 uptime.config.ts
-      # 仓库里只留占位符 __SERVERCHAN_WOOK__，避免 token 出现在 public 仓库
-      - name: Inject Server酱 webhook
+      # 把 Server酱 Max 的 Bearer Key 从 Environment secret 注入到 uptime.config.ts
+      # 仓库里只留占位符 __SERVERCHAN_KEY__，避免 Key 出现在 public 仓库
+      - name: Inject Server酱 Max Key
         env:
-          SERVERCHAN_WOOK: ${{ secrets.SERVERCHAN_WOOK }}
+          SERVERCHAN_KEY: ${{ secrets.SERVERCHAN_KEY }}
         run: |
           python3 - <<'PY'
           import os, pathlib, sys
 
-          url = (os.environ.get("SERVERCHAN_WOOK") or "").strip()
-          if not url.startswith("http"):
-              sys.exit("Environment secret SERVERCHAN_WOOK 缺失或格式不对："
-                       "请在 Settings → Environments → production 里添加，值是完整的 https 推送地址")
+          key = (os.environ.get("SERVERCHAN_KEY") or "").strip()
+          if not key.startswith("scx-"):
+              sys.exit("Environment secret SERVERCHAN_KEY 缺失或格式不对："
+                       "请在 Settings → Environments → production 里添加，值是 scx-<uid>-<token>")
 
           p = pathlib.Path("uptime.config.ts")
           s = p.read_text(encoding="utf-8")
-          marker = "__SERVERCHAN_WOOK__"
+          marker = "__SERVERCHAN_KEY__"
           if marker not in s:
               sys.exit("uptime.config.ts 里找不到占位符 " + marker)
 
-          p.write_text(s.replace(marker, url), encoding="utf-8")
-          print("Webhook 注入完成，长度 %d" % len(url))
+          p.write_text(s.replace(marker, key), encoding="utf-8")
+          print("Key 注入完成，长度 %d" % len(key))
           PY
 
       - name: Setup Terraform
@@ -118,7 +118,7 @@ jobs:
           echo "Try importing existing resources..."
           terraform import cloudflare_d1_database.uptimeflare_d1 "$TF_VAR_CLOUDFLARE_ACCOUNT_ID/$D1_ID"
           terraform import cloudflare_workers_script.uptimeflare_worker "$TF_VAR_CLOUDFLARE_ACCOUNT_ID/uptimeflare_worker" || echo "WARNING: Worker script import failed, continuing..."
-          terraform import cloudflare_workers_cron_trigger.uptimeflare_worker_cron "$TF_VAR_CLOUDFLARE_ACCOUNT_ID/uptimeflare_worker" || echo "WARNING: Cron trigger import failed, continuing..."
+          terraform import cloudflare_workers_cron_trigger.uptimeflare_worker_cron "$TF_VAR_CLOUDFLARE_ACCOUNT_ID/uptimeflare_worker_cron" || echo "WARNING: Cron trigger import failed, continuing..."
           terraform import cloudflare_pages_project.uptimeflare "$TF_VAR_CLOUDFLARE_ACCOUNT_ID/uptimeflare" || echo "WARNING: Pages project import failed, continuing..."
 
           terraform apply -auto-approve -input=false

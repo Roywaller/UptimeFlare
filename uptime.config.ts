@@ -77,14 +77,17 @@ const workerConfig: WorkerConfig = {
   ],
 
   notification: {
-    // Server酱³（Turbo 版）推送
-    // 真正的推送地址不写进仓库。这个仓库是 public，token 留在代码里等于公开。
+    // Server酱 Max（scx-）新版接口：POST /v1/send，Authorization: Bearer 鉴权
+    // Key 不写进仓库（public 仓库，落库等于公开）。
     // 构建时由 .github/workflows/deploy.yml 从 Environment secret
-    // `SERVERCHAN_WOOK` 取值替换掉下面的占位符。
+    // `SERVERCHAN_KEY` 替换下面的占位符；推送地址是账号专属、非敏感。
     webhook: [
       {
-        url: '__SERVERCHAN_WOOK__',
+        url: 'https://11735.max.ft07.com/v1/send',
         method: 'POST',
+        headers: {
+          Authorization: 'Bearer __SERVERCHAN_KEY__',
+        },
         payloadType: 'json',
         payload: {
           title: 'Spleeter 状态提醒',
